@@ -165,6 +165,14 @@ button.it{cursor:pointer}button.it:focus-visible{outline:3px solid var(--red)}
 .card span{visibility:hidden}.card.up{background:#fff8e6}.card.up span{visibility:visible}.card.ok{background:#d8f0d0;border-color:#3f8a4a}
 .card:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 #cv{width:100%;max-width:420px;aspect-ratio:4/3;display:block;border:3px solid #4a2a12;image-rendering:pixelated;touch-action:none;background:#1b2142}
+.train{position:absolute;left:0;display:flex;align-items:flex-end;gap:1%;transform:translate(-100%,-100%);animation:train 18s linear infinite;z-index:2;pointer-events:none}
+.train svg{height:100%;width:auto;display:block}
+.train svg:nth-of-type(1){height:100%}.train svg:nth-of-type(n+2){height:78%}
+@keyframes train{from{left:115%}to{left:-5%}}
+.puff{position:absolute;left:12%;top:-30%;width:8%;aspect-ratio:1;background:#eef3ff;opacity:0;animation:puff 1.6s linear infinite}
+.puff.p2{animation-delay:.8s}
+@keyframes puff{0%{opacity:.8;transform:translate(0,0)}100%{opacity:0;transform:translate(20px,-24px) scale(1.8)}}
+@media (prefers-reduced-motion:reduce){.train,.puff{animation:none}.train{left:60%}}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--parch);color:var(--ink);border:3px solid var(--woodd);padding:10px 16px;font-size:16px;display:none;z-index:6;max-width:90vw;text-align:center}
 .toast.on{display:block}
 </style>
@@ -234,6 +242,9 @@ const FILL={
 };
 const L=[[7],[1,"h2"],[15],["snowman"],[22],[10],[24,"w2 h2"],[3],[18],[6,"w2"],["gift"],[12],[20],[9],["cheese"],[13,"h2"],[2],[21,"w2"],[16],["candle"],[5],[11],[19],[8],["mug"],[14],[23],[4],[17]];
 const DK=Object.keys(DECO);
+const LOK=["...kk...........","...kk....RRRRRR.","..kkkk...RwwwwR.","yrrrrrrrrRwwwwR.","rrrrrrrrrRRRRRR.","rrgrrgrrrRRRRRR.","kkkkkkkkkkkkkkkk",".kk..kk....kk..."];
+const WAG=[".gggggggggg.",".gwwgwwgwwg.",".gggggggggg.",".gggggggggg.","kkkkkkkkkkkk",".kk......kk."];
+const TP={k:"#22182a",R:"#a8302a",r:"#d8443b",w:"#ffd25e",y:"#fff4cf",g:"#3f8a4a"};
 const BUSH=["..wwww..",".wggggw.","gggGgggg","gGgggGgg",".gggggg."];
 
 /* Szene */
@@ -281,34 +292,53 @@ const ORD=L.filter(([k])=>typeof k==="number").map(([k])=>k),FL=L.filter(([k])=>
 const jit=(k,m)=>(((k*9301+m*49297)%233280)/233280)-.5;
 let LAY=null;
 const layout=()=>{
- const por=innerWidth<700,C=por?4:6,RW=por?6:4,W=1000,H=por?1620:680,top=por?170:130,side=44;
- const cw=(W-2*side)/C,rh=(H-top-30)/RW;
- const roadY=r=>top+r*rh+rh*.86;
- const houses=ORD.map((k,i)=>{const c=i%C,r=Math.floor(i/C),big=k===24;
-  const w=cw*(big?.82:.6+jit(k,1)*.12),hh=rh*(big?.8:.66+jit(k,2)*.08);
-  const x=side+c*cw+(cw-w)/2+jit(k,3)*cw*.12,yb=top+r*rh+rh*.76;
-  return {k,x,y:yb-hh,w,h:hh,r,c,dx:x+w/2,dy:yb,big,gl:x-(side+c*cw),gr:side+(c+1)*cw-(x+w)}});
- const vx=por?[side*.55,side+2*cw,W-side*.55]:[side*.55,side+2*cw,side+4*cw,W-side*.55];
- return {por,C,RW,W,H,top,side,cw,rh,roadY,houses,vx};
+ const por=innerWidth<700,C=por?4:6,RW=por?6:4,W=1000,TB=por?120:86,H=(por?1620:680)+TB,top=por?170:130,side=44;
+ const rh=(H-TB-top-30)/RW,x0=side*.7,x1=W-side*.7;
+ const RY=[...Array(RW)].map((_,r)=>top+r*rh+rh*.86+jit(r,11)*rh*.08);
+ const roadY=r=>RY[r];
+ const houses=[],gaps=[];
+ for(let r=0;r<RW;r++){const ks=ORD.slice(r*C,r*C+C);
+  const ws=ks.map(k=>(W-2*side)/C*(k===24?.82:.56+jit(k,1)*.14));
+  const free=(x1-x0-30)-ws.reduce((a,b)=>a+b,0);const gw=[...Array(C+1)].map((_,g)=>.5+jit(r*7+g,4)+.5);const gs=gw.reduce((a,b)=>a+b,0);
+  let x=x0+15;ks.forEach((k,c)=>{const g=free*gw[c]/gs;gaps.push({x,w:g,r,y:RY[r]-14});x+=g;const w=ws[c],big=k===24;
+   const hh=rh*(big?.8:.64+jit(k,2)*.08),yb=RY[r]-16-Math.abs(jit(k,5))*rh*.16;
+   houses.push({k,x,y:yb-hh,w,h:hh,r,c,dx:x+w/2,dy:yb,big});x+=w});
+  gaps.push({x,w:free*gw[C]/gs,r,y:RY[r]-14});}
+ return {por,C,RW,W,H,TB,top,side,rh,roadY,houses,gaps,x0,x1};
 };
+const sPos=(A,x,r)=>{let s=0;for(let i=0;i<r;i++)s+=(A.x1-A.x0)+(A.roadY(i+1)-A.roadY(i));return s+(r%2?A.x1-x:x-A.x0)};
+const verts=A=>{const v=[];let s=0;for(let r=0;r<A.RW;r++){const y=A.roadY(r),a=r%2?A.x1:A.x0,b=r%2?A.x0:A.x1;v.push({x:a,y,s});s+=A.x1-A.x0;v.push({x:b,y,s});if(r<A.RW-1)s+=A.roadY(r+1)-y}return v};
 const P=(v,t)=>(v/t*100).toFixed(3)+"%";
 const drawMap=()=>{
  const A=LAY,{W,H}=A;let s="";
  s+=`<defs><pattern id="cob" width="28" height="20" patternUnits="userSpaceOnUse"><rect width="28" height="20" fill="#b9a688"/><rect x="2" y="2" width="11" height="7" fill="#c8b697"/><rect x="16" y="2" width="10" height="7" fill="#ad9a7c"/><rect x="8" y="11" width="12" height="7" fill="#c3b192"/><rect x="0" y="11" width="6" height="7" fill="#ad9a7c"/><rect x="22" y="11" width="6" height="7" fill="#c8b697"/></pattern></defs>`;
  s+=`<rect width="${W}" height="${A.top*.55}" fill="#c9d6f5"/><rect y="${A.top*.55}" width="${W}" height="6" fill="#eef3ff"/>`;
  for(let i=0;i<60;i++)s+=`<rect x="${(i*137)%W}" y="${A.top*.6+(i*211)%(H-A.top)}" width="5" height="5" fill="#fff" opacity=".7"/>`;
- const rw=26;
- A.vx.forEach(x=>s+=`<rect x="${x-rw/2}" y="${A.roadY(0)-rw/2}" width="${rw}" height="${A.roadY(A.RW-1)-A.roadY(0)+rw}" fill="url(#cob)"/>`);
- for(let r=0;r<A.RW;r++)s+=`<rect x="${A.vx[0]-rw/2}" y="${A.roadY(r)-rw/2}" width="${A.vx[A.vx.length-1]-A.vx[0]+rw}" height="${rw}" fill="url(#cob)"/>`;
+ const rw=28,V=verts(A);
+ s+=`<path d="M${V.map(p=>p.x+" "+p.y).join(" L")}" fill="none" stroke="#a8957a" stroke-width="${rw+6}" stroke-linejoin="round" stroke-linecap="round"/><path d="M${V.map(p=>p.x+" "+p.y).join(" L")}" fill="none" stroke="url(#cob)" stroke-width="${rw}" stroke-linejoin="round" stroke-linecap="round"/>`;
  A.houses.forEach(o=>s+=`<rect x="${o.dx-8}" y="${o.dy-2}" width="16" height="${A.roadY(o.r)-o.dy}" fill="url(#cob)"/>`);
- const put=(spr,pal,x,y,w)=>{const hgt=w*spr.length/spr[0].length;return sprite(spr,pal).replace('<svg ',`<svg x="${x-w/2}" y="${y-hgt}" width="${w}" height="${hgt}" `)};
+ const put=(spr,pal,x,y,w,flip)=>{const hgt=w*spr.length/spr[0].length;const sv=sprite(spr,pal).replace('<svg ',`<svg x="${x-w/2}" y="${y-hgt}" width="${w}" height="${hgt}" `);return flip?`<g transform="translate(${2*x} 0) scale(-1 1)">${sv}</g>`:sv};
  for(let i=0;i<(A.por?6:10);i++){const x=A.side+i*(W-2*A.side)/((A.por?6:10)-1)+jit(i,7)*30;s+=put(FILL.tree,PAL,x,A.top*.62+jit(i,8)*14,A.por?70:46)}
- A.houses.forEach((o,i)=>{const g=o.gr>o.gl?o.gr:o.gl;if(g>(A.por?70:34)){const x=o.gr>o.gl?o.x+o.w+g/2:o.x-g/2;s+=put(i%3===1?BUSH:FILL.tree,PAL,x,o.dy,A.por?Math.min(56,g*.7):Math.min(30,g*.7))}});
+ const PEOPLE=[{h:"#e0b030",c:"#d8443b",r:"#3f8a4a"},{h:"#2a1a10",c:"#3f8a4a",r:"#4766a8"},{h:"#a0522d",c:"#7a2f5a",r:"#ffd25e"},{h:"#2a1a10",c:"#c98a4a",r:"#d8443b"}];
+ const pw=A.por?40:22,big=A.gaps.filter(g=>g.w>pw*2.5).sort((a,b)=>b.w-a.w);const chat=new Set(big.slice(0,3));
+ let pi=0;
+ A.gaps.forEach((g,i)=>{const cx=g.x+g.w/2;
+  if(chat.has(g)){const a=PEOPLE[pi++%4],b=PEOPLE[pi++%4];const pa={...GP,h:a.h,c:a.c,r:a.r},pb={...GP,h:b.h,c:b.c,r:b.r};
+   s+=put(GIRL,pa,cx-pw*.6,g.y,pw)+put(GIRL,pb,cx+pw*.6,g.y,pw,1);
+   const by=g.y-pw*1.45-6,txt=["♥","…","☺"][i%3];
+   s+=`<g opacity="0"><rect x="${cx-pw*.55}" y="${by-pw*.5}" width="${pw*1.1}" height="${pw*.55}" rx="4" fill="#fff" stroke="#3a2412" stroke-width="2"/><polygon points="${cx-4},${by+pw*.05} ${cx+4},${by+pw*.05} ${cx-6},${by+pw*.05+8}" fill="#fff" stroke="#3a2412" stroke-width="2"/><text x="${cx}" y="${by-pw*.1}" text-anchor="middle" font-size="${pw*.45}" fill="#d8443b" font-family="sans-serif">${txt}</text><animate attributeName="opacity" values="0;1;1;0;0" keyTimes="0;.1;.5;.6;1" dur="4s" begin="${i%4}s" repeatCount="indefinite"/></g>`;return}
+  const n=Math.floor(g.w/(A.por?62:30));for(let t=0;t<Math.min(n,3);t++){const tx=g.x+g.w*(t+1)/(Math.min(n,3)+1)+jit(i*3+t,6)*8;s+=put((i+t)%3===1?BUSH:FILL.tree,PAL,tx,g.y-2+jit(i+t,12)*10,(A.por?52:28)*(.8+Math.abs(jit(i+t,13))*.6))}});
  const fx=A.por?[120,330,520,700,880]:[90,300,500,700,910];
  FL.forEach((f,i)=>s+=put(FILL[f],PAL,fx[i]+jit(i,9)*30,A.top*.92,(A.por?62:40)*(f==='candle'?.55:1)));
  s+=put(MOUSE,MP,fx[2]+(A.por?60:40),A.top*.92,A.por?44:28);
- A.vx.forEach((x,i)=>{for(let r=0;r<A.RW;r+=2){const y=A.roadY(r)-16;s+=`<rect x="${x+16}" y="${y-30}" width="3" height="30" fill="#3a2412"/><rect x="${x+13}" y="${y-40}" width="9" height="10" fill="#ffd25e"/><rect x="${x+12}" y="${y-42}" width="11" height="3" fill="#3a2412"/>`}});
+ V.forEach((p,i)=>{if(i%2)return;const x=p.x+(p.x<W/2?18:-24),y=p.y-14;s+=`<rect x="${x}" y="${y-30}" width="3" height="30" fill="#3a2412"/><rect x="${x-3}" y="${y-40}" width="9" height="10" fill="#ffd25e"/><rect x="${x-4}" y="${y-42}" width="11" height="3" fill="#3a2412"/>`});
+ const ty=H-A.TB*.35;s+=`<rect y="${H-A.TB}" width="${W}" height="${A.TB}" fill="#d3dcf0"/>`;
+ for(let x=0;x<W;x+=22)s+=`<rect x="${x}" y="${ty-2}" width="8" height="12" fill="#6b3a1c"/>`;
+ s+=`<rect y="${ty}" width="${W}" height="3" fill="#5d5d72"/><rect y="${ty+6}" width="${W}" height="3" fill="#5d5d72"/>`;
  $("roads").setAttribute("viewBox",`0 0 ${W} ${H}`);$("roads").innerHTML=s;
+ const tr=$("train")||(()=>{const d=document.createElement("div");d.id="train";d.className="train";d.setAttribute("aria-hidden","true");$("map").appendChild(d);return d})();
+ tr.style.top=P(H-A.TB*.35+4,H);tr.style.height=P(A.TB*.62,H);
+ tr.innerHTML=`<span class="puff"></span><span class="puff p2"></span>${sprite(LOK,TP)}${sprite(WAG,TP)}${sprite(WAG,{...TP,g:"#4766a8"})}`;
  $("map").style.aspectRatio=`${W}/${H}`;$("map").classList.toggle("tall",A.por);
 };
 const render=()=>{
@@ -399,21 +429,19 @@ LAY=LAY||layout();$("map").appendChild(girl);
 let busy=0;const RM=matchMedia("(prefers-reduced-motion: reduce)").matches;
 let pos=null;
 const setPos=p=>{pos=p;girl.style.left=P(p.x,LAY.W);girl.style.top=P(p.y,LAY.H)};
-const home=()=>{const A=LAY;setPos({x:A.W/2,y:A.roadY(Math.floor((A.RW-1)/2)),road:1})};
+const home=()=>{const A=LAY,r=Math.floor((A.RW-1)/2);setPos({x:A.W/2,y:A.roadY(r),r,road:1})};
 const hop=el=>new Promise(res=>{
  const A=LAY,o=A.houses.find(q=>q.k===+el.dataset.d);
- const pts=[{...pos}];let cur={...pos};
- const add=(x,y)=>{cur={x,y};pts.push(cur)};
- let row=pos.road?null:pos.r;
- if(!pos.road){add(cur.x,A.roadY(pos.r))}
- const ry=cur.y,ty=A.roadY(o.r);
- if(Math.abs(ry-ty)>1){const v=A.vx.reduce((b,x)=>Math.abs(x-(cur.x+o.dx)/2)<Math.abs(b-(cur.x+o.dx)/2)?x:b);add(v,ry);add(v,ty)}
- add(o.dx,ty);add(o.dx,o.dy);
+ const pts=[{x:pos.x,y:pos.y}];
+ if(!pos.road)pts.push({x:pos.x,y:A.roadY(pos.r)});
+ const sa=sPos(A,pos.x,pos.r),sb=sPos(A,o.dx,o.r);
+ const V=verts(A).filter(v=>sa<sb?v.s>sa&&v.s<sb:v.s<sa&&v.s>sb);if(sa>sb)V.reverse();
+ V.forEach(v=>pts.push({x:v.x,y:v.y}));pts.push({x:o.dx,y:A.roadY(o.r)});pts.push({x:o.dx,y:o.dy});
  const fin=()=>{setPos({x:o.dx,y:o.dy,r:o.r});girl.classList.remove("walk");res()};
  girl.style.setProperty("--f",o.dx<pos.x?-1:1);
  if(RM){fin();return}
  let d=[0];for(let i=1;i<pts.length;i++)d.push(d[i-1]+Math.hypot(pts[i].x-pts[i-1].x,pts[i].y-pts[i-1].y));
- const tot=d[d.length-1]||1,dur=Math.min(2200,Math.max(450,tot*1.6));
+ const tot=d[d.length-1]||1,dur=Math.min(2600,Math.max(450,tot*1.1));
  girl.classList.add("walk");
  const an=girl.animate(pts.map((p,i)=>({left:P(p.x,A.W),top:P(p.y,A.H),offset:d[i]/tot})),{duration:dur,easing:"linear"});
  an.onfinish=fin;
