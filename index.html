@@ -29,7 +29,13 @@ h1{margin:0;font-size:clamp(30px,5.5vw,52px);line-height:1.05;font-weight:700;co
 .flake{animation:fall linear infinite}
 @keyframes fall{from{transform:translateY(-10px)}to{transform:translateY(80px)}}
 @media (prefers-reduced-motion:reduce){.flake{animation:none}.door,.door::after{transition:none!important}}
-main{padding:clamp(20px,4vw,48px) max(4vw,12px) 56px;background:#14182f}
+main{position:relative;z-index:1;padding:clamp(20px,4vw,48px) max(4vw,12px) 56px}
+header{z-index:1}
+body{background:#14182f}
+.sn{position:fixed;inset:0;pointer-events:none;z-index:0;overflow:hidden}
+.sn i{position:absolute;top:-12px;background:#eef3ff;animation:snow linear infinite}
+@keyframes snow{to{transform:translate(var(--dx),105vh)}}
+@media (prefers-reduced-motion:reduce){.sn{display:none}}
 .cab{max-width:980px;margin:0 auto;background:var(--wood2);padding:clamp(10px,2vw,20px);border:4px solid var(--woodd);box-shadow:0 0 0 4px #2a170a,8px 8px 0 4px #0a0c1c}
 .bar{display:flex;flex-wrap:wrap;gap:8px 16px;justify-content:space-between;align-items:center;background:var(--woodd);padding:8px 14px;margin-bottom:clamp(10px,2vw,18px);color:var(--parch)}
 .meter{flex:1 1 160px;max-width:300px;height:14px;background:#2a170a;border:2px solid #1a0e05}
@@ -117,6 +123,7 @@ button.it{cursor:pointer}button.it:focus-visible{outline:3px solid var(--red)}
 </style>
 </head>
 <body>
+<div class="sn" id="sn" aria-hidden="true"></div>
 <header>
   <svg class="scene px" id="scene" viewBox="0 0 200 80" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
   <div class="title">
@@ -294,7 +301,7 @@ $("dlg").addEventListener("submit",e=>{
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&$("dlg").classList.contains("on"))close()});
 addEventListener("hashchange",render);
 render();
-console.log("%cHa, erwischt! 🐭 Hier gibt es keine Lösungen, Maus. Zurück zum Rätseln!","font-size:18px;color:#d8443b;font-weight:bold");
+$("sn").innerHTML=Array.from({length:70},(_,i)=>{const s=2+(i%3)*2,d=8+(i*7)%10;return `<i style="left:${(i*37)%100}%;width:${s}px;height:${s}px;opacity:${.35+(i%4)*.15};--dx:${(i%2?1:-1)*(10+i%30)}px;animation-duration:${d}s;animation-delay:-${(i*1.7)%d}s"></i>`}).join("");
 }
 </script>
 </body>
